@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>外星打字大作戰 v1.2 (Space Typing Invasion)</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      background-color: #0d0f18;
+      color: #fff;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    #game-container {
+      position: relative;
+      width: 100%;
+      max-width: 800px;
+      height: 600px;
+      background: radial-gradient(circle at center, #1e2238 0%, #0d101b 100%);
+      box-shadow: 0 0 30px rgba(121, 68, 155, 0.35);
+      border: 2px solid #2a2e45;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .screen {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      transition: opacity 0.3s ease;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Start Screen */
+    h1 {
+      font-size: 2.6rem;
+      color: #00f0ff;
+      text-shadow: 0 0 15px rgba(0, 240, 255, 0.6);
+      margin-bottom: 8px;
+      letter-spacing: 2px;
+    }
+
+    .subtitle {
+      font-size: 1.05rem;
+      color: #a3a8cc;
+      margin-bottom: 28px;
+    }
+
+    .select-group {
+      margin-bottom: 18px;
+      width: 85%;
+      max-width: 400px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.9rem;
+      color: #b4b9d6;
+      margin-bottom: 6px;
+    }
+
+    select, button {
+      width: 100%;
+      padding: 12px 18px;
+      background: #16192b;
+      border: 1px solid #3d446b;
+      color: #fff;
+      font-size: 1rem;
+      border-radius: 8px;
+      outline: none;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    select:hover, button:hover {
+      border-color: #00f0ff;
+      box-shadow: 0 0 12px rgba(0, 240, 255, 0.3);
+    }
+
+    .btn-start {
+      background: linear-gradient(45deg, #79449B, #00f0ff);
+      border: none;
+      font-weight: bold;
+      font-size: 1.15rem;
+      margin-top: 10px;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.6);
+    }
+
+    .btn-start:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 18px rgba(0, 240, 255, 0.45);
+    }
+
+    /* 模式切換標籤 */
+    .mode-tabs {
+      display: flex;
+      gap: 10px;
+      width: 85%;
+      max-width: 400px;
+      margin-bottom: 18px;
+    }
+
+    .mode-tab {
+      flex: 1;
+      padding: 10px;
+      background: #16192b;
+      border: 1px solid #3d446b;
+      border-radius: 8px;
+      color: #a3a8cc;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .mode-tab.active {
+      background: rgba(0, 240, 255, 0.15);
+      border-color: #00f0ff;
+      color: #00f0ff;
+      box-shadow: 0 0 12px rgba(0, 240, 255, 0.25);
+    }
+
+    /* 劇情簡介卡片 */
+    .story-panel {
+      width: 85%;
+      max-width: 400px;
+      background: rgba(121, 68, 155, 0.18);
+      border: 1px solid rgba(168, 85, 247, 0.45);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      font-size: 0.9rem;
+      line-height: 1.5;
+      color: #e9d5ff;
+      text-align: left;
+    }
+
+    .story-panel strong {
+      color: #f472b6;
+      display: block;
+      margin-bottom: 4px;
+      font-size: 1rem;
+    }
+
+    /* HUD */
+    #hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      padding: 15px 25px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .hud-item {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .hud-label {
+      font-size: 0.75rem;
+      color: #8b92bc;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .hud-value {
+      font-size: 1.5rem;
+      font-weight: bold;
+      color: #fff;
+      font-family: monospace;
+    }
+
+    #diff-badge {
+      position: absolute;
+      bottom: 18px;
+      right: 24px;
+      font-size: 1.4rem;
+      font-weight: 900;
+      color: rgba(255, 255, 255, 0.85);
+      letter-spacing: 2px;
+      z-index: 10;
+      pointer-events: none;
+      font-family: monospace;
+    }
+
+    #combo-display {
+      position: absolute;
+      top: 18%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      pointer-events: none;
+      opacity: 0.25;
+      transition: opacity 0.2s ease, transform 0.1s ease;
+    }
+
+    #combo-display.active {
+      opacity: 0.9;
+    }
+
+    #combo-title {
+      font-size: 1rem;
+      letter-spacing: 4px;
+      color: #cbd5e1;
+      font-weight: bold;
+    }
+
+    #combo-count {
+      font-size: 3.8rem;
+      font-weight: 900;
+      color: #ffffff;
+      text-shadow: 0 0 18px rgba(0, 240, 255, 0.65);
+      line-height: 1;
+      font-family: monospace;
+    }
+
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Results Screen */
+    .result-card {
+      background: #131524;
+      border: 1px solid #2d3352;
+      border-radius: 10px;
+      padding: 25px;
+      width: 85%;
+      max-width: 450px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    }
+
+    .result-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #22263d;
+    }
+
+    .result-row:last-child {
+      border-bottom: none;
+    }
+
+    .advice-box {
+      margin-top: 15px;
+      padding: 12px;
+      background: rgba(255, 170, 0, 0.1);
+      border-left: 4px solid #ffaa00;
+      border-radius: 4px;
+      font-size: 0.9rem;
+      color: #ffd899;
+      line-height: 1.5;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+      width: 85%;
+      max-width: 450px;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="game-container">
+    <!-- 標題與選單畫面 -->
+    <div id="start-screen" class="screen">
+      <h1>外星打字大作戰</h1>
+      <div class="subtitle">v1.2 — 擊退紫色小幽靈，保衛地球基地！</div>
+
+      <!-- 模式選擇切換 -->
+      <div class="mode-tabs">
+        <button id="tab-practice" class="mode-tab active">🎯 練習模式</button>
+        <button id="tab-story" class="mode-tab">🛡️ 劇情模式</button>
+      </div>
+
+      <!-- 練習模式設定 -->
+      <div id="practice-options" style="width: 100%; display: flex; flex-direction: column; align-items: center;">
+        <div class="select-group">
+          <label for="stage-select">選擇關卡 (練習範圍)</label>
+          <select id="stage-select">
+            <optgroup label="基礎單排關卡">
+              <option value="1" selected>第 1 關：基準列 Home Row (ASDFGHJKL)</option>
+              <option value="2">第 2 關：上排字母 (QWERTYUIOP)</option>
+              <option value="3">第 3 關：下排字母 (ZXCVBNM)</option>
+              <option value="4">第 4 關：數字區 (1234567890)</option>
+            </optgroup>
+            <optgroup label="進階雙排關卡">
+              <option value="5">第 5 關：基準列 + 上排</option>
+              <option value="6">第 6 關：基準列 + 下排</option>
+            </optgroup>
+            <optgroup label="專家關卡">
+              <option value="7">第 7 關：全鍵盤綜合挑戰</option>
+            </optgroup>
+          </select>
+        </div>
+
+        <div class="select-group">
+          <label for="difficulty-select">選擇難度</label>
+          <select id="difficulty-select">
+            <option value="easy">EASY (簡單 - 緩慢掉落)</option>
+            <option value="normal" selected>NORMAL (普通 - 標準節奏)</option>
+            <option value="hard">HARD (困難 - 高速密集)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 劇情模式進度面板 -->
+      <div id="story-options" class="hidden" style="width: 100%; display: flex; flex-direction: column; align-items: center;">
+        <div class="select-group">
+          <label for="story-stage-select">選擇劇情關卡 (查看通關狀況)</label>
+          <select id="story-stage-select"></select>
+        </div>
+        <div class="story-panel">
+          <strong id="story-stage-title">第 1 關：先遣偵察隊 (Home Row)</strong>
+          <div id="story-stage-desc">外星幽靈正逼近地球外圍防線！先用基準列按鍵穩住陣腳，失誤 3 次以內即可通關。</div>
+          <div style="margin-top: 8px; font-size: 0.8rem; color: #38bdf8;">通關條件：錯誤滿 3 次立即失敗（&lt; 3 Miss 通關）</div>
+        </div>
+      </div>
+
+      <div class="select-group">
+        <button id="start-btn" class="btn-start">開始遊戲 (Tap to Start)</button>
+      </div>
+    </div>
+
+    <!-- 遊戲進行畫面 -->
+    <div id="game-screen" class="screen hidden">
+      <div id="hud">
+        <div class="hud-item">
+          <span class="hud-label">Score</span>
+          <span id="score-val" class="hud-value">000000</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">Accuracy</span>
+          <span id="accuracy-val" class="hud-value">100%</span>
+        </div>
+        <div class="hud-item" id="hud-miss-item" style="display: none;">
+          <span class="hud-label">容錯次數 (Miss)</span>
+          <span id="miss-val" class="hud-value" style="color: #ff6b81;">0 / 3</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">Time Left</span>
+          <span id="time-val" class="hud-value">60s</span>
+        </div>
+      </div>
+
+      <div id="combo-display">
+        <div id="combo-title">COMBO</div>
+        <div id="combo-count">00</div>
+      </div>
+
+      <div id="diff-badge">NORMAL</div>
+
+      <canvas id="game-canvas"></canvas>
+    </div>
+
+    <!-- 結算畫面 -->
+    <div id="result-screen" class="screen hidden">
+      <h2 style="color: #00f0ff; margin-bottom: 20px; font-size: 2rem;">任務結算 (RESULT)</h2>
+      
+      <div class="result-card">
+        <div class="result-row">
+          <span>最終得分 (Score)</span>
+          <span id="res-score" style="color: #00f0ff; font-weight: bold;">0</span>
+        </div>
+        <div class="result-row">
+          <span>正確擊中 (Hit)</span>
+          <span id="res-hits" style="color: #00ff88;">0</span>
+        </div>
+        <div class="result-row">
+          <span>錯過/按錯 (Miss)</span>
+          <span id="res-misses" style="color: #ff0055;">0</span>
+        </div>
+        <div class="result-row">
+          <span>正確率 (Accuracy)</span>
+          <span id="res-accuracy">100%</span>
+        </div>
+        <div class="result-row">
+          <span>最大連擊 (Max Combo)</span>
+          <span id="res-combo" style="color: #ffaa00;">0</span>
+        </div>
+
+        <div id="advice-box" class="advice-box"></div>
+      </div>
+
+      <div class="btn-group">
+        <button id="next-story-btn" class="hidden" style="background: linear-gradient(45deg, #10b981, #06b6d4); border: none; font-weight: bold;">進入下一關</button>
+        <button id="retry-btn">重新挑戰</button>
+        <button id="menu-btn" style="background: #2a2e45;">返回主選單</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- 鍵盤排數與關卡設定 (Home Row 置於第一位) ---
+    const KEYBOARD_ROWS = {
+      row3_home: ['A','S','D','F','G','H','J','K','L'],
+      row2_top: ['Q','W','E','R','T','Y','U','I','O','P'],
+      row4_bottom: ['Z','X','C','V','B','N','M'],
+      row1_num: ['1','2','3','4','5','6','7','8','9','0']
+    };
+
+    const STAGE_CONFIG = {
+      '1': { name: '第 1 關：基準列 (Home Row)', rows: ['row3_home'] },
+      '2': { name: '第 2 關：上排字母', rows: ['row2_top'] },
+      '3': { name: '第 3 關：下排字母', rows: ['row4_bottom'] },
+      '4': { name: '第 4 關：數字區', rows: ['row1_num'] },
+      '5': { name: '第 5 關：基準列 + 上排', rows: ['row3_home', 'row2_top'] },
+      '6': { name: '第 6 關：基準列 + 下排', rows: ['row3_home', 'row4_bottom'] },
+      '7': { name: '第 7 關：全鍵盤綜合', rows: ['row3_home', 'row2_top', 'row4_bottom', 'row1_num'] }
+    };
+
+    const DIFFICULTY_SETTINGS = {
+      easy: { speedMult: 0.7, spawnInterval: 1400, label: 'EASY' },
+      normal: { speedMult: 1.0, spawnInterval: 1000, label: 'NORMAL' },
+      hard: { speedMult: 1.45, spawnInterval: 680, label: 'HARD' }
+    };
+
+    // --- 劇情模式 5 大關卡設定 (排除數字鍵，失誤 3 次以內通關) ---
+    const STORY_STAGES = [
+      {
+        title: '第 1 關：先遣偵察隊 (Home Row)',
+        desc: '外星幽靈入侵警報響起！請用基準列 (ASDFGHJKL) 擊退第一波偵察隊。',
+        rows: ['row3_home'],
+        diff: 'easy',
+        duration: 25,
+        badge: 'STORY 1/5'
+      },
+      {
+        title: '第 2 關：空中突擊隊 (上排字母)',
+        desc: '敵人從高空發動奇襲！準備好使用上排字母鍵 (QWERTYUIOP) 進行攔截。',
+        rows: ['row2_top'],
+        diff: 'easy',
+        duration: 25,
+        badge: 'STORY 2/5'
+      },
+      {
+        title: '第 3 關：地底潛伏者 (下排字母)',
+        desc: '偵測到下方有不明訊號！快用下排字母鍵 (ZXCVBNM) 清除隱藏的威脅。',
+        rows: ['row4_bottom'],
+        diff: 'normal',
+        duration: 25,
+        badge: 'STORY 3/5'
+      },
+      {
+        title: '第 4 關：外星聯合艦隊 (雙排混合)',
+        desc: '敵軍主力展開合圍！結合基準列與上排字母鍵，突破封鎖線！',
+        rows: ['row3_home', 'row2_top'],
+        diff: 'normal',
+        duration: 30,
+        badge: 'STORY 4/5'
+      },
+      {
+        title: '最終 BOSS 戰：母艦毀滅者 (三排總考驗)',
+        desc: '外星母艦已抵達基地正上方！運用全部三排英文字母鍵，展開最後決戰！',
+        rows: ['row3_home', 'row2_top', 'row4_bottom'],
+        diff: 'hard',
+        duration: 35,
+        badge: 'FINAL BOSS'
+      }
+    ];
+
+    // 小幽靈顏色池 (以設計圖經典紫色為主，隨機變色)
+    const GHOST_COLORS = ['#79449B', '#79449B', '#EC4899', '#06B6D4', '#F59E0B', '#10B981'];
+
+    // --- Web Audio API 音效合成器 ---
+    class SoundEffects {
+      constructor() {
+        this.ctx = null;
+      }
+
+      init() {
+        try {
+          if (!this.ctx) {
+            this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+          }
+          if (this.ctx.state === 'suspended') {
+            this.ctx.resume();
+          }
+        } catch (e) {
+          console.warn('Web Audio 初始化失敗:', e);
+        }
+      }
+
+      playHit() {
+        if (!this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(580, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(1180, this.ctx.currentTime + 0.09);
+        gain.gain.setValueAtTime(0.18, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.09);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.09);
+      }
+
+      playMiss() {
+        if (!this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(180, this.ctx.currentTime);
+        osc.frequency.linearRampToValueAtTime(85, this.ctx.currentTime + 0.14);
+        gain.gain.setValueAtTime(0.22, this.ctx.currentTime);
+        gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.14);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.14);
+      }
+    }
+
+    const sfx = new SoundEffects();
+
+    // --- 遊戲狀態 ---
+    let canvas, ctx;
+    let gameLoopReq, spawnTimer, clockTimer;
+    let isPlaying = false;
+    let score = 0, hits = 0, misses = 0, combo = 0, maxCombo = 0, timeLeft = 60;
+    let activeMonsters = [], lasers = [], particles = [];
+    let rowMissTracker = { row1_num: 0, row2_top: 0, row3_home: 0, row4_bottom: 0 };
+    let currentStage = '1', currentDiff = 'normal';
+    let gameMode = 'practice'; // 'practice' 或 'story'
+    let storyStageIndex = 0;
+    let maxUnlockedStoryStage = 0; // 已解鎖的最高關卡索引
+    const baselineY = 515;
+
+    // --- DOM 元件 ---
+    const startScreen = document.getElementById('start-screen');
+    const gameScreen = document.getElementById('game-screen');
+    const resultScreen = document.getElementById('result-screen');
+    const stageSelect = document.getElementById('stage-select');
+    const storyStageSelect = document.getElementById('story-stage-select');
+    const diffSelect = document.getElementById('difficulty-select');
+    const scoreVal = document.getElementById('score-val');
+    const accuracyVal = document.getElementById('accuracy-val');
+    const timeVal = document.getElementById('time-val');
+    const comboDisplay = document.getElementById('combo-display');
+    const comboCount = document.getElementById('combo-count');
+    const diffBadge = document.getElementById('diff-badge');
+    const tabPractice = document.getElementById('tab-practice');
+    const tabStory = document.getElementById('tab-story');
+    const practiceOptions = document.getElementById('practice-options');
+    const storyOptions = document.getElementById('story-options');
+    const storyStageTitle = document.getElementById('story-stage-title');
+    const storyStageDesc = document.getElementById('story-stage-desc');
+    const hudMissItem = document.getElementById('hud-miss-item');
+    const missVal = document.getElementById('miss-val');
+    const nextStoryBtn = document.getElementById('next-story-btn');
+
+    window.addEventListener('load', () => {
+      canvas = document.getElementById('game-canvas');
+      ctx = canvas.getContext('2d');
+      canvas.width = 800;
+      canvas.height = 600;
+
+      tabPractice.addEventListener('click', () => switchMode('practice'));
+      tabStory.addEventListener('click', () => switchMode('story'));
+      storyStageSelect.addEventListener('change', (e) => {
+        storyStageIndex = parseInt(e.target.value, 10);
+        updateStoryPreview();
+      });
+      document.getElementById('start-btn').addEventListener('click', startGame);
+      document.getElementById('retry-btn').addEventListener('click', startGame);
+      nextStoryBtn.addEventListener('click', () => {
+        if (storyStageIndex < STORY_STAGES.length - 1) {
+          storyStageIndex++;
+          updateStoryPreview();
+          startGame();
+        }
+      });
+      document.getElementById('menu-btn').addEventListener('click', showMenu);
+      window.addEventListener('keydown', handleKeyPress);
+    });
+
+    function switchMode(mode) {
+      gameMode = mode;
+      tabPractice.classList.toggle('active', mode === 'practice');
+      tabStory.classList.toggle('active', mode === 'story');
+      practiceOptions.classList.toggle('hidden', mode !== 'practice');
+      storyOptions.classList.toggle('hidden', mode !== 'story');
+      if (mode === 'story') {
+        updateStoryPreview();
+      }
+    }
+
+    function updateStoryPreview() {
+      storyStageSelect.innerHTML = '';
+      STORY_STAGES.forEach((s, idx) => {
+        const opt = document.createElement('option');
+        opt.value = idx;
+        const isUnlocked = idx <= maxUnlockedStoryStage;
+        const isCleared = idx < maxUnlockedStoryStage;
+        opt.disabled = !isUnlocked;
+        const statusText = isCleared ? '✅ 已通關 - ' : (isUnlocked ? '▶ 可挑戰 - ' : '🔒 未解鎖 - ');
+        opt.textContent = statusText + s.title;
+        if (idx === storyStageIndex) opt.selected = true;
+        storyStageSelect.appendChild(opt);
+      });
+      const stage = STORY_STAGES[storyStageIndex];
+      storyStageTitle.textContent = stage.title;
+      storyStageDesc.textContent = stage.desc;
+    }
+
+    function showMenu() {
+      isPlaying = false;
+      cancelAnimationFrame(gameLoopReq);
+      clearInterval(spawnTimer);
+      clearInterval(clockTimer);
+      if (gameMode === 'story') updateStoryPreview();
+      resultScreen.classList.add('hidden');
+      gameScreen.classList.add('hidden');
+      startScreen.classList.remove('hidden');
+    }
+
+    function startGame() {
+      sfx.init();
+      if (gameMode === 'story') {
+        const stage = STORY_STAGES[storyStageIndex];
+        currentDiff = stage.diff;
+        timeLeft = stage.duration;
+        diffBadge.textContent = stage.badge;
+        hudMissItem.style.display = 'flex';
+      } else {
+        currentStage = stageSelect.value;
+        currentDiff = diffSelect.value;
+        timeLeft = 30;
+        diffBadge.textContent = DIFFICULTY_SETTINGS[currentDiff].label;
+        hudMissItem.style.display = 'none';
+      }
+
+      score = 0; hits = 0; misses = 0; combo = 0; maxCombo = 0;
+      activeMonsters = []; lasers = []; particles = [];
+      rowMissTracker = { row1_num: 0, row2_top: 0, row3_home: 0, row4_bottom: 0 };
+
+      updateHUD();
+      timeVal.textContent = `${timeLeft}s`;
+
+      startScreen.classList.add('hidden');
+      resultScreen.classList.add('hidden');
+      gameScreen.classList.remove('hidden');
+
+      isPlaying = true;
+      clearInterval(clockTimer);
+      clockTimer = setInterval(() => {
+        timeLeft--;
+        timeVal.textContent = `${timeLeft}s`;
+        if (timeLeft <= 0) endGame();
+      }, 1000);
+
+      clearInterval(spawnTimer);
+      spawnMonster();
+      spawnTimer = setInterval(spawnMonster, DIFFICULTY_SETTINGS[currentDiff].spawnInterval);
+
+      gameLoopReq = requestAnimationFrame(gameLoop);
+    }
+
+    function getAvailableChars() {
+      let pool = [];
+      const rows = gameMode === 'story'
+        ? STORY_STAGES[storyStageIndex].rows
+        : STAGE_CONFIG[currentStage].rows;
+      rows.forEach(r => {
+        pool = pool.concat(KEYBOARD_ROWS[r]);
+      });
+      return pool;
+    }
+
+    function getRowOfChar(char) {
+      for (let r in KEYBOARD_ROWS) {
+        if (KEYBOARD_ROWS[r].includes(char)) return r;
+      }
+      return 'row3_home';
+    }
+
+    function spawnMonster() {
+      if (!isPlaying) return;
+      const pool = getAvailableChars();
+      const char = pool[Math.floor(Math.random() * pool.length)];
+      const x = 70 + Math.random() * (canvas.width - 140);
+      const speed = (1.3 + Math.random() * 0.7) * DIFFICULTY_SETTINGS[currentDiff].speedMult;
+      const color = GHOST_COLORS[Math.floor(Math.random() * GHOST_COLORS.length)];
+
+      activeMonsters.push({
+        char, x, y: -35, speed, size: 32,
+        rowKey: getRowOfChar(char),
+        color,
+        animOffset: Math.random() * Math.PI * 2
+      });
+    }
+
+    // --- 1:1 還原手繪圖紫色小幽靈 (支援變色) ---
+    function drawCuteGhost(ctx, x, y, size, color, char, animOffset) {
+      ctx.save();
+      ctx.translate(x, y);
+
+      const wave = Math.sin(Date.now() * 0.006 + animOffset) * 2.5;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      // 圓潤穹頂頭部
+      ctx.moveTo(-size, size * 0.55);
+      ctx.bezierCurveTo(-size * 0.95, -size * 0.95, size * 0.95, -size * 0.95, size, size * 0.55);
+      // 底部四個可愛波浪
+      ctx.quadraticCurveTo(size * 0.75, size * 0.95 + wave, size * 0.5, size * 0.65);
+      ctx.quadraticCurveTo(size * 0.25, size * 0.98 - wave, 0, size * 0.68);
+      ctx.quadraticCurveTo(-size * 0.25, size * 0.98 + wave, -size * 0.5, size * 0.65);
+      ctx.quadraticCurveTo(-size * 0.75, size * 0.95 - wave, -size, size * 0.55);
+      ctx.closePath();
+      ctx.fill();
+
+      // 柔和邊緣發光
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // 純白直橢圓雙眼
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.ellipse(-size * 0.34, size * 0.26, size * 0.11, size * 0.17, 0, 0, Math.PI * 2);
+      ctx.ellipse(size * 0.34, size * 0.26, size * 0.11, size * 0.17, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 頂部大寫白字標籤
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = `900 ${Math.round(size * 0.72)}px 'Segoe UI', sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(char, 0, -size * 0.18);
+
+      ctx.restore();
+    }
+
+    // --- 鍵盤輸入事件 (提前擊中不中斷 Combo) ---
+    function handleKeyPress(e) {
+      if (!isPlaying) return;
+      if (e.key.length !== 1) return; // 忽略 Shift/Ctrl 等控制鍵
+
+      const pressedKey = e.key.toUpperCase();
+      let targetIndex = -1;
+      let maxY = -999;
+
+      // 在幽靈到達基準線前的任何高度，皆可提前擊中
+      for (let i = 0; i < activeMonsters.length; i++) {
+        const m = activeMonsters[i];
+        if (m.char === pressedKey && m.y > maxY && m.y <= baselineY + 15) {
+          maxY = m.y;
+          targetIndex = i;
+        }
+      }
+
+      if (targetIndex !== -1) {
+        const target = activeMonsters[targetIndex];
+        lasers.push({ x1: target.x, y1: baselineY, x2: target.x, y2: target.y, alpha: 1.0 });
+        createParticles(target.x, target.y, target.color);
+        sfx.playHit();
+
+        hits++;
+        combo++;
+        if (combo > maxCombo) maxCombo = combo;
+
+        const distFromBase = Math.abs(baselineY - target.y);
+        const accuracyBonus = Math.max(50, Math.floor(150 - distFromBase * 0.2));
+        score += accuracyBonus + (combo * 10);
+
+        activeMonsters.splice(targetIndex, 1);
+      } else {
+        sfx.playMiss();
+        misses++;
+        combo = 0;
+        updateHUD();
+        if (gameMode === 'story' && misses >= 3) {
+          endGame();
+        }
+        return;
+      }
+      updateHUD();
+    }
+
+    function createParticles(x, y, color) {
+      for (let i = 0; i < 16; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 2 + Math.random() * 4.5;
+        particles.push({
+          x, y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          radius: 2 + Math.random() * 3.5,
+          color,
+          alpha: 1.0
+        });
+      }
+    }
+
+    function updateHUD() {
+      scoreVal.textContent = score.toString().padStart(6, '0');
+      const total = hits + misses;
+      accuracyVal.textContent = `${total === 0 ? 100 : Math.round((hits / total) * 100)}%`;
+      comboCount.textContent = combo.toString().padStart(2, '0');
+      comboDisplay.classList.toggle('active', combo > 0);
+      if (gameMode === 'story') {
+        missVal.textContent = `${misses} / 3`;
+        missVal.style.color = misses >= 3 ? '#ff0055' : (misses >= 2 ? '#ffaa00' : '#00ff88');
+      }
+    }
+
+    function gameLoop() {
+      if (!isPlaying) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // 繪製下方基地地形
+      ctx.fillStyle = '#64748b';
+      ctx.beginPath();
+      ctx.moveTo(0, canvas.height);
+      ctx.lineTo(0, baselineY + 45);
+      ctx.quadraticCurveTo(canvas.width * 0.5, baselineY + 12, canvas.width, baselineY + 45);
+      ctx.lineTo(canvas.width, canvas.height);
+      ctx.closePath();
+      ctx.fill();
+
+      // 繪製白色基準線
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 4;
+      ctx.shadowColor = '#00f0ff';
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.moveTo(0, baselineY);
+      ctx.lineTo(canvas.width, baselineY);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // 更新並繪製小幽靈
+      for (let i = activeMonsters.length - 1; i >= 0; i--) {
+        const m = activeMonsters[i];
+        m.y += m.speed;
+
+        if (m.y > baselineY + 12) {
+          sfx.playMiss();
+          misses++;
+          combo = 0;
+          rowMissTracker[m.rowKey]++;
+          activeMonsters.splice(i, 1);
+          updateHUD();
+          if (gameMode === 'story' && misses >= 3) {
+            endGame();
+            return;
+          }
+          continue;
+        }
+        drawCuteGhost(ctx, m.x, m.y, m.size, m.color, m.char, m.animOffset);
+      }
+
+      // 繪製雷射
+      for (let i = lasers.length - 1; i >= 0; i--) {
+        const l = lasers[i];
+        ctx.strokeStyle = `rgba(0, 240, 255, ${l.alpha})`;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(l.x1, l.y1);
+        ctx.lineTo(l.x2, l.y2);
+        ctx.stroke();
+        l.alpha -= 0.1;
+        if (l.alpha <= 0) lasers.splice(i, 1);
+      }
+
+      // 繪製爆炸粒子
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.alpha -= 0.035;
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = Math.max(0, p.alpha);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+        ctx.fill();
+        if (p.alpha <= 0) particles.splice(i, 1);
+      }
+      ctx.globalAlpha = 1.0;
+
+      gameLoopReq = requestAnimationFrame(gameLoop);
+    }
+
+    function endGame() {
+      isPlaying = false;
+      clearInterval(spawnTimer);
+      clearInterval(clockTimer);
+      cancelAnimationFrame(gameLoopReq);
+
+      document.getElementById('res-score').textContent = score;
+      document.getElementById('res-hits').textContent = hits;
+      document.getElementById('res-misses').textContent = misses;
+      const total = hits + misses;
+      const acc = total === 0 ? 100 : Math.round((hits / total) * 100);
+      document.getElementById('res-accuracy').textContent = `${acc}%`;
+      document.getElementById('res-combo').textContent = maxCombo;
+
+      let maxMissRow = '', maxMissCount = 0;
+      for (let r in rowMissTracker) {
+        if (rowMissTracker[r] > maxMissCount) {
+          maxMissCount = rowMissTracker[r];
+          maxMissRow = r;
+        }
+      }
+
+      const rowNames = {
+        row1_num: '數字鍵區域 (1234567890)',
+        row2_top: '上排字母鍵 (QWERTYUIOP)',
+        row3_home: '基準列 Home Row (ASDFGHJKL)',
+        row4_bottom: '下排字母鍵 (ZXCVBNM)'
+      };
+
+      const adviceBox = document.getElementById('advice-box');
+      nextStoryBtn.classList.add('hidden');
+
+      if (gameMode === 'story') {
+        const passed = misses < 3;
+        if (passed) {
+          if (storyStageIndex === maxUnlockedStoryStage && maxUnlockedStoryStage < STORY_STAGES.length - 1) {
+            maxUnlockedStoryStage++;
+          }
+          if (storyStageIndex === STORY_STAGES.length - 1) {
+            adviceBox.innerHTML = '🏆 <b>太好了!我們成功對抗這次的敵人!</b><br>恭喜你！你的打字能力已經爐火純青，成功擊敗外星母艦並拯救了自己的家園！';
+          } else {
+            adviceBox.innerHTML = '🛡️ <b>太好了!我們成功對抗這次的敵人!</b><br>防線守住了！下一關已解鎖，準備好繼續挑戰吧。';
+            nextStoryBtn.classList.remove('hidden');
+          }
+        } else {
+          adviceBox.innerHTML = `⚠️ <b>看來你的力量還不夠，再多練習吧</b><br>本關失誤已達 3 次，防線失守！建議先回到「練習模式」強化薄弱按鍵後再來挑戰！`;
+        }
+      } else {
+        if (acc >= 95) {
+          adviceBox.innerHTML = '🎯 <b>太棒了！你的打字準確率極高！</b><br>建議挑戰更高難度（HARD）或進入「劇情模式」驗收你的實力。';
+        } else if (maxMissCount > 0) {
+          adviceBox.innerHTML = `💡 <b>學習檢驗建議：</b><br>你在 <b>${rowNames[maxMissRow]}</b> 的失誤較多（共漏掉 ${maxMissCount} 次），建議多練習該單排關卡！`;
+        } else {
+          adviceBox.innerHTML = '💡 <b>學習檢驗建議：</b><br>表現不錯！再接再厲，多嘗試組合關卡以強化盲打記憶。';
+        }
+      }
+
+      gameScreen.classList.add('hidden');
+      resultScreen.classList.remove('hidden');
+    }
+  </script>
+</body>
+</html>
